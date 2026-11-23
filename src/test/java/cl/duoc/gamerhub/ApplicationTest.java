@@ -4,24 +4,51 @@ import cl.duoc.gamerhub.repository.AccountRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.junit.jupiter.api.Assertions.*;
-@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties={"spring.datasource.url=jdbc:h2:mem:testdb","spring.jpa.hibernate.ddl-auto=create-drop","DEMO_PASSWORD=Only-test-password-123"})
+@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties={
+    "spring.datasource.url=${TEST_DB_URL:jdbc:h2:mem:testdb}",
+    "spring.datasource.username=${TEST_DB_USERNAME:sa}",
+    "spring.datasource.password=${TEST_DB_PASSWORD:}",
+    "spring.jpa.hibernate.ddl-auto=${TEST_DB_DDL:create-drop}",
+    "DEMO_PASSWORD=Only-test-password-123"})
 @AutoConfigureMockMvc
 class ApplicationTest {
     @Autowired MockMvc mvc;
     @Autowired AccountRepository accounts;
+    @Autowired cl.duoc.gamerhub.data.PublicDemo demo;
+    @Test void publicDemoCredentialsWorkAndRemainHashedInDatabase() throws Exception {
+        mvc.perform(get("/login")).andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("demo@gamerhub.test")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString(demo.credentials().password())));
+        mvc.perform(post("/login").with(csrf()).param("username","demo@gamerhub.test")
+            .param("password",demo.credentials().password())).andExpect(redirectedUrl("/eventos"));
+        assertNotEquals(demo.credentials().password(),accounts.findByEmail("demo@gamerhub.test").orElseThrow().getPassword());
+    }
+    @Test void demoCredentialsRotateWithoutChangingOtherAccounts() throws Exception {
+        String previous = demo.credentials().password();
+        String otherHash = accounts.findByEmail("player1@gamerhub.test").orElseThrow().getPassword();
+        demo.run();
+        assertNotEquals(previous,demo.credentials().password());
+        assertEquals(otherHash,accounts.findByEmail("player1@gamerhub.test").orElseThrow().getPassword());
+        mvc.perform(post("/api/login").contentType("application/json")
+            .content(new tools.jackson.databind.ObjectMapper().writeValueAsString(
+                java.util.Map.of("email",demo.credentials().email(),"password",previous))))
+            .andExpect(status().isUnauthorized());
+        mvc.perform(post("/login").with(csrf()).param("username",demo.credentials().email())
+            .param("password",demo.credentials().password())).andExpect(redirectedUrl("/eventos"));
+    }
     @Test void threeDemoUsersCanLogin() throws Exception {
         for(String name:new String[]{"player1","player2","player3"})
             mvc.perform(post("/login").with(csrf()).param("username",name+"@gamerhub.test").param("password","Only-test-password-123")).andExpect(redirectedUrl("/eventos"));
     }
     @Test void publicAndPrivateRoutes() throws Exception {
-        for(String path: new String[]{"/","/home","/recetas","/login","/registro","/css/style.css","/eventos"})mvc.perform(get(path)).andExpect(status().isOk());
-        for(String path:new String[]{"/perfil","/eventos/1"})mvc.perform(get(path)).andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("**/login"));
+        for(String path: new String[]{"/","/home","/recetas","/login","/registro","/css/style.css","/js/event-detail.js","/eventos"})mvc.perform(get(path)).andExpect(status().isOk());
+        for(String path:new String[]{"/perfil","/eventos/1"})mvc.perform(get(path)).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login"));
     }
     @Test void registrationLoginProfileAndLogout() throws Exception {
         mvc.perform(post("/registro").param("name","Jugador").param("email","flow@example.test").param("password","Test-password-123")).andExpect(status().isForbidden());

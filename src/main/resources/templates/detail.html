@@ -5,15 +5,19 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title th:text="${event.title + ' | GamerHub'}"></title>
     <link rel="stylesheet" th:href="@{/css/style.css}" />
+    <script defer th:src="@{/js/event-detail.js}"></script>
   </head>
-  <body>
+  <body class="event-detail-page">
     <header th:replace="~{fragments :: nav}"></header>
     <main>
       <a th:href="@{/eventos}">← Volver a eventos</a>
+      <p class="notice" role="status" th:if="${success}" th:text="${success}"></p>
+      <p class="notice error" role="alert" th:if="${error}" th:text="${error}"></p>
       <section class="page-heading">
         <p class="eyebrow" th:text="${event.category}"></p>
         <h1 th:text="${event.title}"></h1>
         <p class="lead" th:text="${event.description}"></p>
+        <p class="publisher" th:text="${'Publicado por ' + discussion.publisher}"></p>
       </section>
       <section class="detail-grid">
         <div>
@@ -40,6 +44,103 @@
           </dl>
         </div>
       </section>
+      <section id="gallery-section" class="community-section" aria-labelledby="gallery-title">
+        <div class="section-title">
+          <div><p class="eyebrow">ASÍ SE VIVE</p><h2 id="gallery-title">Fotos y videos</h2></div>
+          <span class="badge" th:text="${#lists.size(discussion.media) + ' / 8 archivos'}"></span>
+        </div>
+        <p class="empty-state" th:if="${#lists.isEmpty(discussion.media)}">Todavía no hay fotos ni videos de este evento.</p>
+        <div class="media-grid" th:unless="${#lists.isEmpty(discussion.media)}">
+          <figure class="media-card" th:each="item : ${discussion.media}">
+            <video th:if="${item.video}" controls preload="metadata" th:aria-label="${item.caption}"
+                   th:src="@{/eventos/{id}/media/{mediaId}(id=${event.id},mediaId=${item.id})}"></video>
+            <a th:unless="${item.video}" target="_blank" rel="noopener"
+               th:href="@{/eventos/{id}/media/{mediaId}(id=${event.id},mediaId=${item.id})}">
+              <img loading="lazy" th:alt="${item.caption}"
+                   th:src="@{/eventos/{id}/media/{mediaId}(id=${event.id},mediaId=${item.id})}" />
+            </a>
+            <figcaption th:text="${item.caption}"></figcaption>
+            <form th:if="${discussion.owner}" method="post" data-async="gallery" data-success="Archivo eliminado."
+                  th:action="@{/eventos/{id}/media/{mediaId}/eliminar(id=${event.id},mediaId=${item.id})}">
+              <button class="link danger" type="submit" th:aria-label="${'Eliminar ' + item.caption}">Eliminar archivo</button>
+            </form>
+          </figure>
+        </div>
+        <details id="media-upload" class="panel upload-panel" th:if="${discussion.owner and #lists.size(discussion.media) < 8}">
+          <summary>Agregar una foto o un video</summary>
+          <form method="post" enctype="multipart/form-data" data-async="gallery" data-success="Archivo agregado a la galería." th:action="@{/eventos/{id}/media(id=${event.id})}">
+            <label>Descripción<input name="caption" maxlength="100" required placeholder="Ej. La final desde la primera fila" /></label>
+            <label>Archivo<input type="file" name="file" accept="image/jpeg,image/png,video/mp4" required aria-describedby="upload-help" /></label>
+            <small id="upload-help">Fotos JPG/PNG de hasta 2 MB y 16 megapíxeles. Videos MP4 de hasta 6 MB. Máximo 8 archivos por evento.</small>
+            <button class="button" type="submit">Agregar a la galería</button>
+          </form>
+        </details>
+      </section>
+      <section class="community-section" th:if="${discussion.owner}" aria-labelledby="share-title">
+        <p class="eyebrow">QUE SE CORRA LA VOZ</p>
+        <h2 id="share-title">Comparte tu evento</h2>
+        <p>Publícalo en la comunidad o prepara un mensaje para tus redes. Quien abra el detalle deberá iniciar sesión.</p>
+        <div class="share-actions">
+          <form method="post" data-async="share" data-success="Tu evento se compartió en la comunidad." th:action="@{/eventos/{id}/compartir(id=${event.id})}">
+            <input type="hidden" name="channel" value="sitio" />
+            <button class="button" type="submit">Compartir en GamerHub</button>
+          </form>
+          <form method="post" target="_blank" rel="noopener" th:each="channel : ${ {'whatsapp','facebook','x'} }"
+                th:action="@{/eventos/{id}/compartir(id=${event.id})}">
+            <input type="hidden" name="channel" th:value="${channel}" />
+            <button class="button secondary" type="submit" th:text="${channel == 'x' ? 'X' : #strings.capitalize(channel)}"></button>
+          </form>
+        </div>
+        <label class="share-url">Enlace del evento<input readonly th:value="${discussion.eventUrl}" /></label>
+      </section>
+      <section class="community-section discussion-grid" aria-labelledby="comments-title">
+        <div>
+          <p class="eyebrow">LA COMUNIDAD OPINA</p>
+          <h2 id="comments-title" th:text="${'Comentarios · ' + discussion.commentCount}"></h2>
+          <form id="comment-form" class="panel" method="post" data-async="comment" data-success="Comentario publicado." th:action="@{/eventos/{id}/comentarios(id=${event.id})}">
+            <label>Tu comentario<textarea name="body" maxlength="1000" required placeholder="Comparte tu experiencia o deja una pregunta."></textarea></label>
+            <small>Hasta 1000 caracteres.</small>
+            <button class="button" type="submit">Publicar comentario</button>
+          </form>
+          <div id="comment-list">
+          <p class="empty-state" th:if="${#lists.isEmpty(discussion.comments)}">No hay comentarios en esta página. Puedes iniciar la conversación.</p>
+          <article class="comment" th:each="comment : ${discussion.comments}">
+            <div class="comment-heading">
+              <strong><span aria-hidden="true" th:text="${comment.avatar}"></span> <span th:text="${comment.author}"></span></strong>
+              <time th:datetime="${comment.createdAt}" th:text="${#temporals.format(comment.createdAt,'dd/MM/yyyy HH:mm')}"></time>
+            </div>
+            <p class="comment-body" th:text="${comment.body}"></p>
+            <form th:if="${comment.own}" method="post" data-async="comment" data-success="Comentario eliminado."
+                  th:action="@{/eventos/{id}/comentarios/{commentId}/eliminar(id=${event.id},commentId=${comment.id})}">
+              <button type="submit" class="link danger">Eliminar mi comentario</button>
+            </form>
+          </article>
+          <div class="pagination">
+            <a data-comment-page th:if="${discussion.page > 0}" th:href="@{/eventos/{id}(id=${event.id},page=${discussion.page - 1})}">← Anteriores</a>
+            <a data-comment-page th:if="${discussion.hasNext}" th:href="@{/eventos/{id}(id=${event.id},page=${discussion.page + 1})}">Siguientes →</a>
+          </div>
+          </div>
+        </div>
+        <aside id="rating-panel" class="panel rating-panel" aria-labelledby="rating-title">
+          <p class="eyebrow">TU EXPERIENCIA CUENTA</p>
+          <h2 id="rating-title">Valoraciones</h2>
+          <div class="rating-number"><span th:text="${discussion.average}"></span><small> / 5</small></div>
+          <p th:text="${discussion.ratingCount + (discussion.ratingCount == 1 ? ' valoración' : ' valoraciones')}"></p>
+          <form method="post" data-async="rating" data-success="Tu valoración se guardó." th:action="@{/eventos/{id}/valoracion(id=${event.id})}">
+            <label>Tu puntuación<select name="score" required>
+              <option value="" th:selected="${discussion.ownRating == 0}" disabled>Selecciona una puntuación</option>
+              <option th:each="score : ${#numbers.sequence(1,5)}" th:value="${score}" th:text="${score + ' / 5'}" th:selected="${discussion.ownRating == score}"></option>
+            </select></label>
+            <button class="button secondary" type="submit" th:text="${discussion.ownRating == 0 ? 'Valorar evento' : 'Actualizar valoración'}"></button>
+          </form>
+          <small>Se guarda una valoración por cuenta. Puedes cambiarla cuando quieras.</small>
+        </aside>
+      </section>
+      <div id="action-feedback" class="action-feedback" role="status" aria-live="polite" aria-atomic="true" hidden>
+        <span id="action-feedback-message"></span>
+        <a id="action-feedback-login" th:href="@{/login}" hidden>Iniciar sesión</a>
+        <button type="button" class="link" aria-label="Cerrar aviso" data-dismiss-feedback>×</button>
+      </div>
     </main>
     <footer th:replace="~{fragments :: footer}"></footer>
   </body>

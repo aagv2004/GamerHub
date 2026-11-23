@@ -1,10 +1,13 @@
 <!doctype html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
+  <head><title>GamerHub</title></head>
   <body>
     <header th:fragment="nav" class="nav">
       <a class="brand" th:href="@{/}">G<span>H</span> / GAMERHUB</a>
       <nav aria-label="Principal">
         <a th:href="@{/eventos}">Explorar eventos</a
+        ><a th:if="${signedIn}" th:href="@{/comunidad}">Comunidad</a
+        ><a th:if="${signedIn}" th:href="@{/eventos/nuevo}">Publicar evento</a
         ><a th:if="${signedIn}" th:href="@{/perfil}">Mi perfil</a
         ><a th:unless="${signedIn}" th:href="@{/login}">Ingresar</a>
         <form th:if="${signedIn}" th:action="@{/logout}" method="post">

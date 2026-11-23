@@ -52,7 +52,7 @@ public class SecurityConfig {
                 "form-action 'self'"
             )))
             .authorizeHttpRequests(auth -> auth
-            .requestMatchers("/","/home","/recetas","/registro","/eventos","/login","/css/**","/error").permitAll()
+            .requestMatchers("/","/home","/recetas","/registro","/eventos","/login","/css/**","/js/**","/error").permitAll()
             .anyRequest().authenticated())
             .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/eventos").permitAll())
             .logout(logout -> logout.logoutSuccessUrl("/login?logout").permitAll());

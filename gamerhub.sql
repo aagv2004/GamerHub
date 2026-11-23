@@ -24,7 +24,60 @@ CREATE TABLE IF NOT EXISTS gamer_events (
     description VARCHAR(2000),
     date DATE,
     time VARCHAR(255),
-    featured BIT NOT NULL
+    featured BIT NOT NULL,
+    owner_id BIGINT,
+    CONSTRAINT fk_event_owner FOREIGN KEY (owner_id) REFERENCES accounts(id)
+);
+
+SET @owner_column_sql = IF(
+    (SELECT COUNT(*) FROM information_schema.columns
+     WHERE table_schema = DATABASE() AND table_name = 'gamer_events' AND column_name = 'owner_id') = 0,
+    'ALTER TABLE gamer_events ADD COLUMN owner_id BIGINT NULL, ADD CONSTRAINT fk_event_owner FOREIGN KEY (owner_id) REFERENCES accounts(id)',
+    'SELECT 1'
+);
+PREPARE owner_column_statement FROM @owner_column_sql;
+EXECUTE owner_column_statement;
+DEALLOCATE PREPARE owner_column_statement;
+
+CREATE TABLE IF NOT EXISTS event_media (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    event_id BIGINT NOT NULL,
+    caption VARCHAR(100) NOT NULL,
+    content_type VARCHAR(30) NOT NULL,
+    content LONGBLOB NOT NULL,
+    FOREIGN KEY (event_id) REFERENCES gamer_events(id)
+);
+
+CREATE TABLE IF NOT EXISTS event_comments (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    event_id BIGINT NOT NULL,
+    author_id BIGINT NOT NULL,
+    body VARCHAR(1000) NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    FOREIGN KEY (event_id) REFERENCES gamer_events(id),
+    FOREIGN KEY (author_id) REFERENCES accounts(id)
+);
+
+CREATE TABLE IF NOT EXISTS event_ratings (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    event_id BIGINT NOT NULL,
+    author_id BIGINT NOT NULL,
+    score INT NOT NULL,
+    CONSTRAINT uq_event_rating UNIQUE (event_id, author_id),
+    CONSTRAINT ck_rating_score CHECK (score BETWEEN 1 AND 5),
+    FOREIGN KEY (event_id) REFERENCES gamer_events(id),
+    FOREIGN KEY (author_id) REFERENCES accounts(id)
+);
+
+CREATE TABLE IF NOT EXISTS event_shares (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    event_id BIGINT NOT NULL,
+    author_id BIGINT NOT NULL,
+    channel VARCHAR(20) NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    CONSTRAINT uq_event_share UNIQUE (event_id, author_id, channel),
+    FOREIGN KEY (event_id) REFERENCES gamer_events(id),
+    FOREIGN KEY (author_id) REFERENCES accounts(id)
 );
 
 INSERT INTO gamer_events

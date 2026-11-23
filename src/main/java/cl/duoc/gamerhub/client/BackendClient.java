@@ -2,7 +2,7 @@ package cl.duoc.gamerhub.client;
 
 import cl.duoc.gamerhub.controller.GamerHubApi;
 
-import org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext;
+import org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.AuthenticationServiceException;

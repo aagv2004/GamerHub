@@ -38,6 +38,21 @@
           ><button class="button">Ingresar →</button>
         </form>
         <p>¿Primera vez? <a th:href="@{/registro}">Crea tu cuenta</a></p>
+        <aside class="demo-access" th:if="${demo != null}" aria-labelledby="demo-title">
+          <p class="eyebrow">PRUÉBALO SIN REGISTRARTE</p>
+          <h2 id="demo-title">Acceso demo</h2>
+          <p>Explora GamerHub con esta cuenta compartida.</p>
+          <dl>
+            <dt>Correo</dt><dd><code th:text="${demo.email}"></code></dd>
+            <dt>Contraseña</dt><dd><code th:text="${demo.password}"></code></dd>
+          </dl>
+          <form th:action="@{/login}" method="post">
+            <input type="hidden" name="username" th:value="${demo.email}" />
+            <input type="hidden" name="password" th:value="${demo.password}" />
+            <button class="button secondary" type="submit">Entrar con la cuenta demo</button>
+          </form>
+          <small>La actividad de esta cuenta es visible para quienes la utilicen.</small>
+        </aside>
       </section>
     </main>
     <footer th:replace="~{fragments :: footer}"></footer>

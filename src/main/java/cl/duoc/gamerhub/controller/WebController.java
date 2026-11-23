@@ -32,14 +32,16 @@ public class WebController {
     private final BackendClient backend;
     private final AccountRepository accounts;
     private final AccountService service;
-    public WebController(EventRepository events,AccountRepository accounts,AccountService service,EventCatalog catalog,BackendClient backend){this.backend=backend;this.catalog=catalog;this.events=events;this.accounts=accounts;this.service=service;}
+    private final cl.duoc.gamerhub.service.EventCommunity community;
+    private final cl.duoc.gamerhub.data.PublicDemo demo;
+    public WebController(EventRepository events,AccountRepository accounts,AccountService service,EventCatalog catalog,BackendClient backend,cl.duoc.gamerhub.service.EventCommunity community,cl.duoc.gamerhub.data.PublicDemo demo){this.demo=demo;this.community=community;this.backend=backend;this.catalog=catalog;this.events=events;this.accounts=accounts;this.service=service;}
     public record Registration(@NotBlank @Size(max=80) String name,@NotBlank @Email @Size(max=150) String email,@NotBlank @Size(min=10,max=60) String password){}
     public record Profile(@NotBlank @Size(max=40) String nickname,@Size(max=300) String games,@NotBlank String avatar,boolean notifications){}
     @GetMapping({"/","/home","/recetas"}) String home(Model model){
         var upcoming=events.findAll().stream().filter(e -> !e.getDate().isBefore(LocalDate.now())).sorted(Comparator.comparing(Event::getDate)).toList();
         model.addAttribute("events",upcoming);return "home";
     }
-    @GetMapping("/login") String login(){return "login";}
+    @GetMapping("/login") String login(Model model){model.addAttribute("demo",demo.credentials());return "login";}
     @GetMapping("/registro") String register(Model model){model.addAttribute("registration",new Registration("","",""));return "register";}
     @PostMapping("/registro") String register(@Valid @ModelAttribute("registration") Registration data,BindingResult result){
         if(data.password()!=null && data.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72)
@@ -54,10 +56,11 @@ public class WebController {
         model.addAttribute("category",category);model.addAttribute("location",location);model.addAttribute("date",date);model.addAttribute("name",name);return "events";
     }
     @GetMapping("/eventos/{id}")
-    String detail(@PathVariable Long id, Authentication authentication, HttpServletRequest request, Model model) {
+    String detail(@PathVariable Long id, @RequestParam(defaultValue="0") int page, Authentication authentication, HttpServletRequest request, Model model) {
         if (authentication.getDetails() instanceof BackendClient.SessionToken token) {
             try {
                 model.addAttribute("event", backend.detail(id, token.value()));
+                model.addAttribute("discussion", community.discussion(id, authentication.getName(), page));
                 return "detail";
             } catch (RestClientResponseException exception) {
                 if (exception.getStatusCode().value() != 401) {

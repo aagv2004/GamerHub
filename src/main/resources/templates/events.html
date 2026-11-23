@@ -13,6 +13,7 @@
         <p class="eyebrow">ENCUENTRA TU PRÓXIMO PLAN</p>
         <h1>Un evento. Muchas conexiones.</h1>
         <p>Filtra la agenda y descubre dónde quieres estar.</p>
+        <a class="button secondary" th:if="${signedIn}" th:href="@{/eventos/nuevo}">Publicar un evento</a>
       </section>
       <form class="filters" th:action="@{/eventos}" method="get">
         <label

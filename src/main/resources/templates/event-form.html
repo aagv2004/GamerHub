@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Publicar evento | GamerHub</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}" />
+  </head>
+  <body>
+    <header th:replace="~{fragments :: nav}"></header>
+    <main class="publish-page">
+      <a th:href="@{/eventos}">← Volver a eventos</a>
+      <section class="page-heading">
+        <p class="eyebrow">DALE UN LUGAR A TU COMUNIDAD</p>
+        <h1>Publica tu próximo encuentro.</h1>
+        <p>Cuenta qué estás preparando. Después podrás agregar fotos, videos y compartirlo.</p>
+      </section>
+      <form class="panel publication-form" method="post" th:action="@{/eventos/nuevo}" th:object="${publication}">
+        <div class="notice error" role="alert" th:if="${#fields.hasErrors('*')}">
+          <p>Revisa los campos: completa los datos obligatorios, respeta los límites de texto y elige una fecha desde hoy.</p>
+          <ul><li th:each="error : ${#fields.errors('*')}" th:text="${error}"></li></ul>
+        </div>
+        <label>Nombre del evento<input th:field="*{title}" maxlength="100" required /></label>
+        <div class="form-grid">
+          <label>Categoría<select th:field="*{category}"><option value="Esports">Esports</option><option value="Indie">Indie</option><option value="Retro">Retro</option></select></label>
+          <label>Organizador<input th:field="*{organizer}" maxlength="100" required /></label>
+          <label>Ciudad<input th:field="*{location}" maxlength="100" required /></label>
+          <label>Dirección<input th:field="*{address}" maxlength="200" required /></label>
+          <label>Fecha<input type="date" th:field="*{date}" th:min="${#temporals.format(#temporals.createToday(),'yyyy-MM-dd')}" required /></label>
+          <label>Hora<input type="time" th:field="*{time}" required /></label>
+        </div>
+        <label>Descripción<textarea th:field="*{description}" maxlength="2000" required placeholder="Qué va a pasar, para quién es y qué lo hace especial."></textarea></label>
+        <label>Servicios disponibles <small>Opcional</small><input th:field="*{services}" maxlength="255" placeholder="Transporte, comida, estacionamiento…" /></label>
+        <label>Expositores e invitados <small>Opcional</small><input th:field="*{exhibitors}" maxlength="255" /></label>
+        <div class="share-actions"><button class="button" type="submit">Publicar evento</button><a class="button secondary" th:href="@{/eventos}">Cancelar</a></div>
+      </form>
+    </main>
+    <footer th:replace="~{fragments :: footer}"></footer>
+  </body>
+</html>

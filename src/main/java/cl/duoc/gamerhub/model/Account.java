@@ -16,6 +16,7 @@ public class Account {
     public Long getId(){return id;}
     public String getEmail(){return email;}
     public String getPassword(){return password;}
+    public void updatePassword(String password){this.password=password;}
     public String getName(){return name;}
     public String getNickname(){return nickname;}
     public String getGames(){return games;}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Comunidad | GamerHub</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}" />
+  </head>
+  <body>
+    <header th:replace="~{fragments :: nav}"></header>
+    <main>
+      <p class="notice" role="status" th:if="${success}" th:text="${success}"></p>
+      <section class="page-heading">
+        <p class="eyebrow">DE JUGADORES PARA JUGADORES</p>
+        <h1>Lo que mueve a la comunidad.</h1>
+        <p>Descubre los eventos que sus organizadores han compartido.</p>
+        <a class="button secondary" th:href="@{/eventos/nuevo}">Publicar un evento</a>
+      </section>
+      <p class="empty-state" th:if="${#lists.isEmpty(shares)}">Todavía no hay publicaciones en esta página. Comparte tu evento para que la comunidad lo descubra.</p>
+      <div class="cards">
+        <article class="card" th:each="share : ${shares}">
+          <div class="card-art"><span th:text="${share.category}"></span><b aria-hidden="true">↗</b></div>
+          <div class="card-body">
+            <p class="meta" th:text="${share.author + ' compartió · ' + #temporals.format(share.createdAt,'dd/MM/yyyy')}"></p>
+            <h2 th:text="${share.title}"></h2>
+            <p th:text="${share.location}"></p>
+            <p class="feed-description" th:text="${share.description}"></p>
+            <a th:href="@{/eventos/{id}(id=${share.eventId})}">Ver evento →</a>
+          </div>
+        </article>
+      </div>
+      <div class="pagination">
+        <a th:if="${page > 0}" th:href="@{/comunidad(page=${page - 1})}">← Anteriores</a>
+        <a th:if="${#lists.size(shares) == 20}" th:href="@{/comunidad(page=${page + 1})}">Siguientes →</a>
+      </div>
+    </main>
+    <footer th:replace="~{fragments :: footer}"></footer>
+  </body>
+</html>
