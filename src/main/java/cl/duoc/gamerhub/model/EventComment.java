@@ -1,6 +1,7 @@
 package cl.duoc.gamerhub.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.ColumnDefault;
 import java.time.LocalDateTime;
 
 @Entity
@@ -16,6 +17,9 @@ public class EventComment {
     private String body;
     @Column(nullable = false)
     private LocalDateTime createdAt;
+    @Column(nullable = false)
+    @ColumnDefault("true")
+    private boolean approved;
 
     protected EventComment() {}
     public EventComment(Event event, Account author, String body) {
@@ -29,4 +33,6 @@ public class EventComment {
     public Account getAuthor() { return author; }
     public String getBody() { return body; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public boolean isApproved() { return approved; }
+    public void approve() { approved = true; }
 }

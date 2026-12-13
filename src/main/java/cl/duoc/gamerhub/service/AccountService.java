@@ -14,6 +14,9 @@ public class AccountService {
     public AccountService(AccountRepository accounts,PasswordEncoder encoder){this.accounts=accounts;this.encoder=encoder;}
     public void register(String name,String email,String password){
         String normalized=email.strip().toLowerCase(Locale.ROOT);
+        if (Account.PRIMARY_ADMIN_EMAIL.equals(normalized)) {
+            throw new IllegalArgumentException("Ese correo está reservado para la administración.");
+        }
         if(accounts.existsByEmail(normalized)) throw new IllegalArgumentException("Ese correo ya tiene una cuenta.");
         accounts.save(new Account(name.strip(),normalized,encoder.encode(password)));
     }

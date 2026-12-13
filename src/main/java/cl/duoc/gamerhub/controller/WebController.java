@@ -75,7 +75,13 @@ public class WebController {
         return "redirect:/login";
     }
     private Account current(Principal principal){return accounts.findByEmail(principal.getName()).orElseThrow();}
-    @GetMapping("/perfil") String profile(Principal principal,Model model){var a=current(principal);model.addAttribute("profile",new Profile(a.getNickname(),a.getGames(),a.getAvatar(),a.isNotifications()));return "profile";}
+    @GetMapping("/perfil")
+    String profile(Principal principal, Model model) {
+        var account = current(principal);
+        model.addAttribute("profile", new Profile(account.getNickname(), account.getGames(), account.getAvatar(), account.isNotifications()));
+        model.addAttribute("administrator", account.isAdministrator());
+        return "profile";
+    }
     @PostMapping("/perfil") String profile(Principal principal,@Valid @ModelAttribute("profile") Profile data,BindingResult result){
         if(!List.of("🎮","👾","🕹️","🚀").contains(data.avatar()))result.rejectValue("avatar","invalid","Selecciona un avatar de la lista.");
         if(result.hasErrors())return "profile";

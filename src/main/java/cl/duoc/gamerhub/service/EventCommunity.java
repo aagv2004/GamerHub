@@ -105,8 +105,8 @@ public class EventCommunity {
         Event event = event(id);
         Account viewer = account(email);
         if (page < 0 || page > 10000) throw badRequest("Página inválida.");
-        long count = comments.countByEventId(id);
-        var entries = comments.findByEventIdOrderByCreatedAtDescIdDesc(id, PageRequest.of(page, 20)).stream()
+        long count = comments.countByEventIdAndApprovedTrue(id);
+        var entries = comments.findByEventIdAndApprovedTrueOrderByCreatedAtDescIdDesc(id, PageRequest.of(page, 20)).stream()
             .map(c -> new CommentView(c.getId(), c.getAuthor().getNickname(), c.getAuthor().getAvatar(),
                 c.getBody(), c.getCreatedAt(), c.getAuthor().getId().equals(viewer.getId())))
             .toList();
@@ -127,7 +127,7 @@ public class EventCommunity {
 
     @Transactional
     public void deleteComment(Long eventId, Long commentId, String email) {
-        EventComment comment = comments.findById(commentId).orElseThrow(EventCommunity::notFound);
+        EventComment comment = comments.findForUpdate(commentId).orElseThrow(EventCommunity::notFound);
         if (!comment.getEvent().getId().equals(eventId)) throw notFound();
         if (!comment.getAuthor().getId().equals(account(email).getId())) throw forbidden();
         comments.delete(comment);

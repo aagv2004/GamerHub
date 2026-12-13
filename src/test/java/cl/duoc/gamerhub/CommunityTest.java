@@ -1,6 +1,8 @@
 package cl.duoc.gamerhub;
 
 import cl.duoc.gamerhub.repository.EventRepository;
+import cl.duoc.gamerhub.repository.AccountRepository;
+import cl.duoc.gamerhub.service.Administration;
 import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,16 +28,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-    "spring.datasource.url=${TEST_DB_URL:jdbc:h2:mem:testdb}",
+    "spring.datasource.url=${TEST_DB_URL:jdbc:h2:mem:communitytest}",
     "spring.datasource.username=${TEST_DB_USERNAME:sa}",
     "spring.datasource.password=${TEST_DB_PASSWORD:}",
     "spring.jpa.hibernate.ddl-auto=${TEST_DB_DDL:create-drop}",
-    "DEMO_PASSWORD=Only-test-password-123"})
+    "DEMO_PASSWORD=Only-test-password-123",
+    "ADMIN_PASSWORD=Only-test-password-123"})
 @AutoConfigureMockMvc
 class CommunityTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired EventRepository events;
+    @Autowired AccountRepository accounts;
+    @Autowired Administration administration;
 
     @Test
     void creationPersistsOwnerAndValidatesFields() throws Exception {
@@ -65,6 +70,7 @@ class CommunityTest {
             .header("Authorization", other).contentType(MediaType.APPLICATION_JSON)
             .content(json.writeValueAsBytes(Map.of("body", attack))))
             .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        administration.moderate(commentId, true);
         mvc.perform(get("/eventos/" + id).session(session("player1")))
             .andExpect(status().isOk()).andExpect(content().string(containsString("&lt;script&gt;")))
             .andExpect(content().string(not(containsString("<script>"))));
@@ -219,13 +225,14 @@ class CommunityTest {
         mvc.perform(multipart("/eventos/" + id + "/media").file(photo()).session(session).param("caption", "Foto"))
             .andExpect(status().isForbidden());
         mvc.perform(post("/eventos/" + id + "/comentarios").session(session).with(csrf()).param("body", "Hola comunidad"))
-            .andExpect(redirectedUrl("/eventos/" + id)).andExpect(flash().attributeExists("success"));
+            .andExpect(redirectedUrl("/eventos/" + id))
+            .andExpect(flash().attribute("success", "Comentario enviado a moderación."));
         mvc.perform(post("/eventos/" + id + "/valoracion").session(session).with(csrf()).param("score", "4"))
             .andExpect(redirectedUrl("/eventos/" + id));
         mvc.perform(multipart("/eventos/" + id + "/media").file(photo()).session(session).with(csrf()).param("caption", "Foto"))
             .andExpect(redirectedUrl("/eventos/" + id));
         mvc.perform(get("/eventos/" + id).session(session)).andExpect(status().isOk())
-            .andExpect(content().string(containsString("Hola comunidad")))
+            .andExpect(content().string(not(containsString("Hola comunidad"))))
             .andExpect(content().string(containsString("<img")));
         mvc.perform(post("/eventos/" + id + "/compartir").session(session).with(csrf()).param("channel", "sitio"))
             .andExpect(redirectedUrl("/comunidad"));
@@ -254,9 +261,10 @@ class CommunityTest {
                 .andExpect(status().isBadRequest());
         }
         for (int i = 0; i < 21; i++) {
-            mvc.perform(post("/api/eventos/" + id + "/comentarios").header("Authorization", owner)
+            var response = mvc.perform(post("/api/eventos/" + id + "/comentarios").header("Authorization", owner)
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(Map.of("body", "Comentario " + i))))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated()).andReturn();
+            administration.moderate(responseId(response.getResponse().getContentAsString()), true);
         }
         mvc.perform(get("/api/eventos/" + id + "/comunidad").header("Authorization", owner))
             .andExpect(jsonPath("$.comments", hasSize(20))).andExpect(jsonPath("$.hasNext").value(true));
@@ -264,6 +272,58 @@ class CommunityTest {
             .andExpect(jsonPath("$.comments", hasSize(1))).andExpect(jsonPath("$.hasNext").value(false));
         mvc.perform(get("/api/eventos/" + id + "/comunidad?page=-1").header("Authorization", owner))
             .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void onlyAdministratorsCanReviewCommentsAndPublishingRequiresApproval() throws Exception {
+        var admin = session("admin");
+        var player = session("player2");
+        var token = token("player2");
+        long event = publish(token);
+        var discussion = "/api/eventos/" + event + "/comunidad";
+        long comment = responseId(mvc.perform(post("/api/eventos/" + event + "/comentarios")
+            .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"body\":\"Nos vemos en la final\"}"))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        String decision = "/admin/comentarios/" + comment;
+
+        mvc.perform(get("/admin")).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/admin").session(player)).andExpect(status().isForbidden());
+        mvc.perform(get("/admin").session(admin)).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Nos vemos en la final")));
+        mvc.perform(get(discussion).header("Authorization", token)).andExpect(jsonPath("$.commentCount").value(0));
+        mvc.perform(post(decision).session(player).with(csrf()).param("approve", "true")).andExpect(status().isForbidden());
+        mvc.perform(post(decision).session(admin).param("approve", "true")).andExpect(status().isForbidden());
+        mvc.perform(post(decision).session(admin).with(csrf()).param("approve", "true")).andExpect(redirectedUrl("/admin"));
+        mvc.perform(get(discussion).header("Authorization", token)).andExpect(jsonPath("$.commentCount").value(1));
+        mvc.perform(post(decision).session(admin).with(csrf()).param("approve", "false")).andExpect(redirectedUrl("/admin"));
+        mvc.perform(get(discussion).header("Authorization", token)).andExpect(jsonPath("$.commentCount").value(0));
+    }
+
+    @Test
+    void changingUserAccessTakesEffectForExistingSessionsAndTokens() throws Exception {
+        var admin = session("admin");
+        var member = session("player3");
+        var token = token("player3");
+        long userId = accounts.findByEmail("player3@gamerhub.test").orElseThrow().getId();
+        String update = "/admin/usuarios/" + userId;
+
+        try {
+            mvc.perform(post(update).session(admin).with(csrf()).param("administrator", "true").param("enabled", "true"))
+                .andExpect(redirectedUrl("/admin"));
+            mvc.perform(get("/admin").session(member)).andExpect(status().isOk());
+            mvc.perform(post(update).session(member).with(csrf())).andExpect(status().isForbidden());
+            mvc.perform(post(update).session(admin).with(csrf())).andExpect(redirectedUrl("/admin"));
+            mvc.perform(get("/perfil").session(member)).andExpect(status().isForbidden());
+            mvc.perform(get("/api/eventos/1").header("Authorization", token)).andExpect(status().isUnauthorized());
+            mvc.perform(post("/api/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"player3@gamerhub.test\",\"password\":\"Only-test-password-123\"}"))
+                .andExpect(status().isUnauthorized());
+        } finally {
+            mvc.perform(post(update).session(admin).with(csrf()).param("enabled", "true"))
+                .andExpect(redirectedUrl("/admin"));
+        }
+        mvc.perform(get("/admin").session(member)).andExpect(status().isForbidden());
     }
 
     private Map<String, Object> publication() {

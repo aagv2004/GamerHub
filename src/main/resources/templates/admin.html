@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Administración | GamerHub</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+  </head>
+  <body>
+    <header th:replace="~{fragments :: nav}"></header>
+    <main class="form-page">
+      <section class="form-card">
+        <h1>Administración</h1>
+        <p class="notice" role="status" th:if="${success}" th:text="${success}"></p>
+        <h2>Usuarios</h2>
+        <article class="panel" th:each="user : ${users.content}">
+          <strong th:text="${user.email}"></strong>
+          <p th:text="${(user.administrator ? 'Administrador' : 'Usuario') + (user.enabled ? ' · Activo' : ' · Suspendido')}"></p>
+          <form th:if="${editableUsers.contains(user.id)}" method="post" th:action="@{/admin/usuarios/{id}(id=${user.id})}">
+            <label class="checkbox"><input name="administrator" type="checkbox" value="true" th:checked="${user.administrator}"> Administrador</label>
+            <label class="checkbox"><input name="enabled" type="checkbox" value="true" th:checked="${user.enabled}"> Cuenta activa</label>
+            <button type="submit" class="button">Guardar acceso</button>
+          </form>
+        </article>
+        <nav class="pagination" aria-label="Páginas de usuarios">
+          <a th:if="${users.hasPrevious()}" th:href="@{/admin(usersPage=${users.number - 1},commentsPage=${comments.number})}">Anteriores</a>
+          <a th:if="${users.hasNext()}" th:href="@{/admin(usersPage=${users.number + 1},commentsPage=${comments.number})}">Siguientes</a>
+        </nav>
+        <h2>Moderación de comentarios</h2>
+        <p th:if="${comments.empty}">No hay comentarios en esta página.</p>
+        <article class="panel" th:each="comment : ${comments.content}">
+          <strong th:text="${comment.event.title}"></strong>
+          <p th:text="${comment.approved ? 'Publicado' : 'Pendiente de revisión'}"></p>
+          <p th:text="${comment.body}"></p>
+          <form method="post" th:action="@{/admin/comentarios/{id}(id=${comment.id})}">
+            <button th:unless="${comment.approved}" type="submit" class="button" name="approve" value="true">Aprobar</button>
+            <button type="submit" class="link danger" name="approve" value="false" th:text="${comment.approved ? 'Retirar' : 'Rechazar'}"></button>
+          </form>
+        </article>
+        <nav class="pagination" aria-label="Páginas de comentarios">
+          <a th:if="${comments.hasPrevious()}" th:href="@{/admin(usersPage=${users.number},commentsPage=${comments.number - 1})}">Anteriores</a>
+          <a th:if="${comments.hasNext()}" th:href="@{/admin(usersPage=${users.number},commentsPage=${comments.number + 1})}">Siguientes</a>
+        </nav>
+      </section>
+    </main>
+    <footer th:replace="~{fragments :: footer}"></footer>
+  </body>
+</html>

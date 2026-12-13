@@ -97,10 +97,10 @@
         <div>
           <p class="eyebrow">LA COMUNIDAD OPINA</p>
           <h2 id="comments-title" th:text="${'Comentarios · ' + discussion.commentCount}"></h2>
-          <form id="comment-form" class="panel" method="post" data-async="comment" data-success="Comentario publicado." th:action="@{/eventos/{id}/comentarios(id=${event.id})}">
+          <form id="comment-form" class="panel" method="post" data-async="comment" data-success="Comentario enviado a moderación." th:action="@{/eventos/{id}/comentarios(id=${event.id})}">
             <label>Tu comentario<textarea name="body" maxlength="1000" required placeholder="Comparte tu experiencia o deja una pregunta."></textarea></label>
-            <small>Hasta 1000 caracteres.</small>
-            <button class="button" type="submit">Publicar comentario</button>
+            <small>Hasta 1000 caracteres. Se publicará después de la revisión.</small>
+            <button class="button" type="submit">Enviar comentario</button>
           </form>
           <div id="comment-list">
           <p class="empty-state" th:if="${#lists.isEmpty(discussion.comments)}">No hay comentarios en esta página. Puedes iniciar la conversación.</p>

@@ -10,10 +10,11 @@ Aplicación de eventos gamer. El frontend usa Spring MVC, Thymeleaf y CSS. El ba
 - `/eventos/{id}` y `/perfil` requieren una sesión autenticada.
 - `/eventos/nuevo` permite publicar un evento asociado a la cuenta autenticada.
 - `/comunidad` muestra eventos compartidos por sus autores y requiere autenticación.
+- `/admin` requiere una cuenta administradora activa. El enlace aparece en «Mi perfil».
 
 ## Publicaciones y comunidad
 
-El detalle incluye galería, comentarios paginados y valoraciones de 1 a 5. Cada cuenta conserva una sola valoración por evento; una nueva puntuación actualiza la anterior. Los comentarios se muestran como texto y solo su autor puede eliminarlos.
+El detalle incluye galería, comentarios paginados y valoraciones de 1 a 5. Cada cuenta conserva una sola valoración por evento; una nueva puntuación actualiza la anterior. Los comentarios nuevos quedan pendientes hasta que una cuenta administradora los apruebe. Los comentarios aprobados se muestran como texto. Su autor puede eliminarlos y un administrador puede rechazar pendientes o retirar publicaciones desde `/admin`.
 
 El autor del evento puede agregar o eliminar fotos JPEG/PNG de hasta 2 MB y 16 megapíxeles, y videos MP4 de hasta 6 MB. Cada evento admite hasta 8 archivos. Las imágenes se decodifican y vuelven a generar antes de almacenarse; los videos se validan mediante su cabecera de contenedor MP4. Los archivos quedan en la base de datos. El acceso requiere autenticación y admite solicitudes de rango para video. La reproducción de MP4 depende del códec compatible con el navegador.
 
@@ -35,7 +36,7 @@ Las siguientes rutas requieren JWT con rol `USER`:
 | --- | --- |
 | `POST /api/eventos` | Publica un evento y asigna como autor a la cuenta autenticada. |
 | `GET /api/eventos/{id}/comunidad?page=0` | Galería, comentarios, promedio y valoración propia. |
-| `POST /api/eventos/{id}/comentarios` | Agrega un comentario mediante JSON con `body`. |
+| `POST /api/eventos/{id}/comentarios` | Recibe JSON con `body` y devuelve el identificador del comentario pendiente de revisión. |
 | `DELETE /api/eventos/{id}/comentarios/{commentId}` | Elimina un comentario propio. |
 | `PUT /api/eventos/{id}/valoracion` | Guarda o actualiza la puntuación mediante JSON con `score`. |
 | `POST /api/eventos/{id}/media` | Agrega `file` y `caption` mediante multipart; solo el autor del evento. |
@@ -52,11 +53,15 @@ El punto de entrada es `GamerhubApplication`. La configuración predeterminada u
 
 La variable opcional `DEMO_PASSWORD` habilita la creación de las cuentas `player1@gamerhub.test`, `player2@gamerhub.test` y `player3@gamerhub.test`. Las cuentas existentes conservan sus contraseñas. El catálogo de muestra se genera cuando la tabla de eventos está vacía.
 
+Para crear la cuenta inicial de administración, configura `ADMIN_PASSWORD` en el entorno del servidor al arrancar. Usa una contraseña de al menos 12 caracteres y hasta 72 bytes UTF-8. El arranque crea `admin@gamerhub.test` con BCrypt y los arranques posteriores conservan sus credenciales. En `/admin` se pueden asignar y quitar permisos de administración, suspender y reactivar cuentas, y revisar comentarios. La cuenta inicial, la cuenta de demostración pública y la cuenta de quien está haciendo el cambio están protegidas frente a modificaciones desde el panel.
+
 La cuenta pública `demo@gamerhub.test` tiene una contraseña aleatoria que se renueva en cada arranque. El login muestra las credenciales vigentes y permite ingresar con un botón. Solo se rota la contraseña de esta cuenta compartida; sus datos permanecen y las demás cuentas conservan sus credenciales. El valor guardado en la base de datos es un hash BCrypt.
 
 La variable `PUBLIC_BASE_URL` define el origen público de los enlaces compartidos, por ejemplo `http://[IP]` o un dominio HTTPS. Su valor predeterminado es `http://localhost:8080`. El valor admite solo esquema, host y puerto opcional, sin rutas, credenciales ni parámetros.
 
 El script `gamerhub.sql` incluye las tablas de multimedia, comentarios, valoraciones y publicaciones compartidas. La incorporación de `owner_id` es aditiva: los eventos anteriores permanecen sin autor asignado y no se adjudican automáticamente a otra cuenta. El perfil local crea o actualiza las tablas mediante Hibernate.
+
+Los campos de acceso son aditivos. Las cuentas anteriores conservan el acceso de usuario y los comentarios ya publicados conservan su visibilidad. En una instalación MySQL existente, el script también incorpora estos campos antes de iniciar esta versión.
 
 El arranque local mediante `mvn spring-boot:run` utiliza la base H2 persistente de `data/`; el perfil `mysql` utiliza las variables de conexión indicadas anteriormente.
 

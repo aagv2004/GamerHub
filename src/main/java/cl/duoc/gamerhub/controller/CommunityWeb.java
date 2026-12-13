@@ -45,7 +45,7 @@ public class CommunityWeb {
 
     @PostMapping("/eventos/{id}/comentarios")
     String comment(@PathVariable Long id, @RequestParam String body, Principal principal, RedirectAttributes redirect) {
-        return action(id, redirect, "Comentario publicado.", () -> community.comment(id, principal.getName(), body));
+        return action(id, redirect, "Comentario enviado a moderación.", () -> community.comment(id, principal.getName(), body));
     }
 
     @PostMapping("/eventos/{id}/comentarios/{commentId}/eliminar")

@@ -9,8 +9,28 @@ CREATE TABLE IF NOT EXISTS accounts (
     nickname VARCHAR(255),
     games VARCHAR(255),
     avatar VARCHAR(255),
-    notifications BIT NOT NULL
+    notifications BIT NOT NULL,
+    administrator BIT NOT NULL DEFAULT b'0',
+    enabled BIT NOT NULL DEFAULT b'1'
 );
+
+SET @add_administrator = IF(
+    EXISTS(SELECT 1 FROM information_schema.columns
+           WHERE table_schema = DATABASE() AND table_name = 'accounts' AND column_name = 'administrator'),
+    'SELECT 1', 'ALTER TABLE accounts ADD COLUMN administrator BIT NOT NULL DEFAULT 0'
+);
+PREPARE account_access_statement FROM @add_administrator;
+EXECUTE account_access_statement;
+DEALLOCATE PREPARE account_access_statement;
+
+SET @add_enabled = IF(
+    EXISTS(SELECT 1 FROM information_schema.columns
+           WHERE table_schema = DATABASE() AND table_name = 'accounts' AND column_name = 'enabled'),
+    'SELECT 1', 'ALTER TABLE accounts ADD COLUMN enabled BIT NOT NULL DEFAULT 1'
+);
+PREPARE account_access_statement FROM @add_enabled;
+EXECUTE account_access_statement;
+DEALLOCATE PREPARE account_access_statement;
 
 CREATE TABLE IF NOT EXISTS gamer_events (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -54,9 +74,19 @@ CREATE TABLE IF NOT EXISTS event_comments (
     author_id BIGINT NOT NULL,
     body VARCHAR(1000) NOT NULL,
     created_at DATETIME(6) NOT NULL,
+    approved BIT NOT NULL DEFAULT b'1',
     FOREIGN KEY (event_id) REFERENCES gamer_events(id),
     FOREIGN KEY (author_id) REFERENCES accounts(id)
 );
+
+SET @add_comment_approval = IF(
+    EXISTS(SELECT 1 FROM information_schema.columns
+           WHERE table_schema = DATABASE() AND table_name = 'event_comments' AND column_name = 'approved'),
+    'SELECT 1', 'ALTER TABLE event_comments ADD COLUMN approved BIT NOT NULL DEFAULT 1'
+);
+PREPARE comment_approval_statement FROM @add_comment_approval;
+EXECUTE comment_approval_statement;
+DEALLOCATE PREPARE comment_approval_statement;
 
 CREATE TABLE IF NOT EXISTS event_ratings (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,

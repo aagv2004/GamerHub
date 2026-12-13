@@ -34,6 +34,10 @@ class JwtAuthenticationFilter extends OncePerRequestFilter {
     private void authenticate(String email) {
         try {
             var user = users.loadUserByUsername(email);
+            if (!user.isEnabled()) {
+                SecurityContextHolder.clearContext();
+                return;
+            }
             var context = SecurityContextHolder.createEmptyContext();
             context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities()));
             SecurityContextHolder.setContext(context);
