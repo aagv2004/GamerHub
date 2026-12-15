@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Publicidad | GamerHub</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}" />
+  </head>
+  <body>
+    <header th:replace="~{fragments :: nav}"></header>
+    <main class="form-page">
+      <section class="form-card">
+        <h1>Publicidad de mi empresa</h1>
+        <h2 th:text="${editId == null ? 'Publicar marca' : 'Editar publicación'}"></h2>
+        <form th:action="${editId == null} ? @{/empresa} : @{/empresa/{id}(id=${editId})}"
+              th:object="${ad}" method="post">
+          <p class="notice error" th:each="error : ${#fields.allErrors()}" th:text="${error}"></p>
+          <label>Marca <input th:field="*{brand}" required maxlength="80" /></label>
+          <label>Mensaje <textarea th:field="*{message}" required maxlength="240"></textarea></label>
+          <label>Mostrar en
+            <select th:field="*{placement}">
+              <option value="HOME">Inicio</option>
+              <option value="CATALOG">Catálogo de eventos</option>
+              <option value="EVENT">Detalle del evento</option>
+            </select>
+          </label>
+          <label>Evento donde estará presente la marca
+            <select th:field="*{eventId}">
+              <option value="">Sin evento asociado</option>
+              <option th:each="event : ${events}" th:value="${event.id}" th:text="${event.title}"></option>
+            </select>
+          </label>
+          <button class="button">Guardar publicación</button>
+          <a th:if="${editId != null}" th:href="@{/empresa}">Cancelar edición</a>
+        </form>
+      </section>
+      <section class="form-card">
+        <h2>Mis publicaciones</h2>
+        <p th:if="${#lists.isEmpty(ads)}">Aún no tienes publicaciones.</p>
+        <article th:each="item : ${ads}">
+          <h3 th:text="${item.brand}"></h3>
+          <p th:text="${item.message}"></p>
+          <p th:if="${item.event != null}" th:text="${item.event.title}"></p>
+          <a th:href="@{/empresa/{id}(id=${item.id})}">Editar</a>
+          <form th:action="@{/empresa/{id}/eliminar(id=${item.id})}" method="post">
+            <button class="link">Eliminar</button>
+          </form>
+        </article>
+      </section>
+    </main>
+    <footer th:replace="~{fragments :: footer}"></footer>
+  </body>
+</html>

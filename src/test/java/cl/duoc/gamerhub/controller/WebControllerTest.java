@@ -4,6 +4,7 @@ import cl.duoc.gamerhub.client.BackendClient;
 import cl.duoc.gamerhub.data.PublicDemo;
 import cl.duoc.gamerhub.repository.AccountRepository;
 import cl.duoc.gamerhub.repository.EventRepository;
+import cl.duoc.gamerhub.repository.SponsorshipRepository;
 import cl.duoc.gamerhub.service.AccountService;
 import cl.duoc.gamerhub.service.EventCatalog;
 import cl.duoc.gamerhub.service.EventCommunity;
@@ -29,7 +30,7 @@ class WebControllerTest {
     private final EventCommunity community = mock(EventCommunity.class);
     private final WebController controller = new WebController(
         mock(EventRepository.class), accounts, service, mock(EventCatalog.class),
-        backend, community, mock(PublicDemo.class)
+        backend, community, mock(PublicDemo.class), mock(SponsorshipRepository.class)
     );
 
     @Test

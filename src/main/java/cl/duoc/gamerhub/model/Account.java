@@ -21,6 +21,9 @@ public class Account {
     @Column(nullable = false)
     @ColumnDefault("true")
     private boolean enabled = true;
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean company;
     protected Account() {}
     public Account(String name,String email,String password) { this.name=name; this.nickname=name; this.email=email; this.password=password; }
     public Long getId(){return id;}
@@ -34,6 +37,8 @@ public class Account {
     public boolean isNotifications(){return notifications;}
     public boolean isAdministrator() { return administrator; }
     public boolean isEnabled() { return enabled; }
+    public boolean isCompany() { return company; }
+    public void registerAsCompany() { company = true; }
     public void updateAccess(boolean administrator, boolean enabled) {
         this.administrator = administrator;
         this.enabled = enabled;

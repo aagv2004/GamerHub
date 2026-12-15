@@ -20,7 +20,46 @@ import static org.junit.jupiter.api.Assertions.*;
 class ApplicationTest {
     @Autowired MockMvc mvc;
     @Autowired AccountRepository accounts;
+    @Autowired cl.duoc.gamerhub.repository.SponsorshipRepository sponsorships;
+    @Autowired cl.duoc.gamerhub.repository.EventRepository events;
     @Autowired cl.duoc.gamerhub.data.PublicDemo demo;
+
+    @Test void companiesManageTheirOwnAdvertisingAndChooseWhereItAppears() throws Exception {
+        String owner = "company-owner@example.test";
+        String other = "company-other@example.test";
+        for (String email : new String[]{owner, other}) {
+            mvc.perform(post("/registro").with(csrf()).param("company", "true")
+                .param("name", "Empresa").param("email", email).param("password", "Test-password-123"))
+                .andExpect(redirectedUrl("/login?registered"));
+        }
+        mvc.perform(get("/empresa")).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/empresa").with(user("player1@gamerhub.test"))).andExpect(status().isForbidden());
+        mvc.perform(get("/empresa").with(user(owner))).andExpect(status().isOk());
+        mvc.perform(post("/empresa").with(user(owner)).with(csrf())
+            .param("brand", "Marca de prueba").param("message", "Mensaje de prueba").param("placement", "EVENT"))
+            .andExpect(model().attributeHasFieldErrors("ad", "eventId"));
+        var event = events.findAll().get(0);
+        mvc.perform(post("/empresa").with(user(owner)).with(csrf())
+            .param("brand", "Marca de prueba").param("message", "Mensaje de prueba").param("placement", "HOME")
+            .param("eventId", event.getId().toString()))
+            .andExpect(redirectedUrl("/empresa"));
+        long ad = sponsorships.findByAccountEmailOrderById(owner).get(0).getId();
+        mvc.perform(get("/").with(user(owner))).andExpect(content().string(
+            org.hamcrest.Matchers.containsString("Marca de prueba")));
+        mvc.perform(get("/empresa/{id}", ad).with(user(other))).andExpect(status().isNotFound());
+        mvc.perform(post("/empresa/{id}/eliminar", ad).with(user(other)).with(csrf()))
+            .andExpect(status().isNotFound());
+        mvc.perform(get("/empresa/{id}", ad).with(user(owner))).andExpect(status().isOk());
+        mvc.perform(post("/empresa/{id}", ad).with(user(owner)).with(csrf())
+            .param("brand", "Marca actualizada").param("message", "Mensaje actualizado")
+            .param("placement", "CATALOG"))
+            .andExpect(redirectedUrl("/empresa"));
+        mvc.perform(get("/eventos")).andExpect(content().string(
+            org.hamcrest.Matchers.containsString("Marca actualizada")));
+        mvc.perform(post("/empresa/{id}/eliminar", ad).with(user(owner)).with(csrf()))
+            .andExpect(redirectedUrl("/empresa"));
+        assertTrue(sponsorships.findByAccountEmailOrderById(owner).isEmpty());
+    }
     @Test void publicDemoCredentialsWorkAndRemainHashedInDatabase() throws Exception {
         mvc.perform(get("/login")).andExpect(status().isOk())
             .andExpect(content().string(org.hamcrest.Matchers.containsString("demo@gamerhub.test")))

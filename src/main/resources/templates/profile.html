@@ -13,6 +13,7 @@
         <p class="eyebrow">TU IDENTIDAD GAMER</p>
         <h1>Juega a tu manera.</h1>
         <a th:if="${administrator}" th:href="@{/admin}">Administración</a>
+        <a th:if="${company}" th:href="@{/empresa}">Gestionar publicidad</a>
         <p class="notice" th:if="${param.saved}">
           Perfil guardado correctamente.
         </p>

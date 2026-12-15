@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS accounts (
     avatar VARCHAR(255),
     notifications BIT NOT NULL,
     administrator BIT NOT NULL DEFAULT b'0',
-    enabled BIT NOT NULL DEFAULT b'1'
+    enabled BIT NOT NULL DEFAULT b'1',
+    company BIT NOT NULL DEFAULT b'0'
 );
 
 SET @add_administrator = IF(
@@ -22,6 +23,15 @@ SET @add_administrator = IF(
 PREPARE account_access_statement FROM @add_administrator;
 EXECUTE account_access_statement;
 DEALLOCATE PREPARE account_access_statement;
+
+SET @add_company = IF(
+    EXISTS(SELECT 1 FROM information_schema.columns
+           WHERE table_schema = DATABASE() AND table_name = 'accounts' AND column_name = 'company'),
+    'SELECT 1', 'ALTER TABLE accounts ADD COLUMN company BIT NOT NULL DEFAULT 0'
+);
+PREPARE account_company_statement FROM @add_company;
+EXECUTE account_company_statement;
+DEALLOCATE PREPARE account_company_statement;
 
 SET @add_enabled = IF(
     EXISTS(SELECT 1 FROM information_schema.columns
@@ -58,6 +68,17 @@ SET @owner_column_sql = IF(
 PREPARE owner_column_statement FROM @owner_column_sql;
 EXECUTE owner_column_statement;
 DEALLOCATE PREPARE owner_column_statement;
+
+CREATE TABLE IF NOT EXISTS sponsorships (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    account_id BIGINT NOT NULL,
+    event_id BIGINT,
+    brand VARCHAR(80) NOT NULL,
+    message VARCHAR(240) NOT NULL,
+    placement VARCHAR(10) NOT NULL,
+    FOREIGN KEY (account_id) REFERENCES accounts(id),
+    FOREIGN KEY (event_id) REFERENCES gamer_events(id)
+);
 
 CREATE TABLE IF NOT EXISTS event_media (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,

@@ -59,7 +59,8 @@
           </article>
         </div>
       </section>
-      <section class="sponsor-section" aria-labelledby="sponsor-title">
+      <section th:replace="~{fragments :: sponsors('Marcas del mundo gamer')}"></section>
+      <section class="sponsor-section" aria-labelledby="sponsor-title" th:if="${#lists.isEmpty(sponsors)}">
         <p class="eyebrow">PUBLICIDAD</p>
         <h2 id="sponsor-title">Marcas del mundo gamer</h2>
         <ul class="sponsor-strip" tabindex="0" aria-labelledby="sponsor-title">

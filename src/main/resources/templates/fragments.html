@@ -15,6 +15,18 @@
         </form>
       </nav>
     </header>
+    <section th:fragment="sponsors(title)" class="sponsor-section"
+             th:unless="${#lists.isEmpty(sponsors)}">
+      <p class="eyebrow">PUBLICIDAD</p>
+      <h2 th:text="${title}"></h2>
+      <ul class="sponsor-strip">
+        <li class="sponsor-card" th:each="sponsor : ${sponsors}">
+          <strong th:text="${sponsor.brand}"></strong>
+          <span th:if="${title != 'Marcas presentes' or sponsor.placement.name() == 'EVENT'}"
+                th:text="${sponsor.message}"></span>
+        </li>
+      </ul>
+    </section>
     <footer th:fragment="footer">
       <strong>GAMERHUB</strong>
     </footer>

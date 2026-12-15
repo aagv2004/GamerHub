@@ -14,6 +14,12 @@ Aplicación de eventos gamer. El frontend usa Spring MVC, Thymeleaf y CSS. El ba
 
 ## Publicaciones y comunidad
 
+Las empresas se registran desde `/registro` marcando «Registrar como empresa».
+Desde «Mi perfil» pueden abrir «Gestionar publicidad» y crear, editar o eliminar
+sus publicaciones. Pueden elegir inicio, catálogo o detalle de un evento y
+asociar la marca con un evento donde estará presente. Para publicar en el detalle
+es obligatorio elegir un evento. La suspensión de una cuenta oculta su publicidad.
+
 El detalle incluye galería, comentarios paginados y valoraciones de 1 a 5. Cada cuenta conserva una sola valoración por evento; una nueva puntuación actualiza la anterior. Los comentarios nuevos quedan pendientes hasta que una cuenta administradora los apruebe. Los comentarios aprobados se muestran como texto. Su autor puede eliminarlos y un administrador puede rechazar pendientes o retirar publicaciones desde `/admin`.
 
 El autor del evento puede agregar o eliminar fotos JPEG/PNG de hasta 2 MB y 16 megapíxeles, y videos MP4 de hasta 6 MB. Cada evento admite hasta 8 archivos. Las imágenes se decodifican y vuelven a generar antes de almacenarse; los videos se validan mediante su cabecera de contenedor MP4. Los archivos quedan en la base de datos. El acceso requiere autenticación y admite solicitudes de rango para video. La reproducción de MP4 depende del códec compatible con el navegador.
@@ -67,7 +73,8 @@ El arranque local mediante `mvn spring-boot:run` utiliza la base H2 persistente 
 
 ## Pruebas
 
-La ejecución de `mvn clean verify` compila desde cero y ejecuta las suites de pruebas.
+La ejecución de `mvn clean verify` compila desde cero, ejecuta las pruebas y
+genera el informe de líneas Java en `target/site/jacoco/index.html`.
 
 Las suites comprueban rutas públicas y privadas, registro, BCrypt, perfil, búsqueda, CSRF, cierre de sesión y JWT con las tres cuentas de demostración. También verifican publicaciones, permisos de autor, comentarios escapados y paginados, actualización de valoraciones, persistencia de multimedia, rechazo de formatos inválidos, límites de archivos, rangos HTTP y destinos para compartir. Las pruebas usan H2 en memoria.
 

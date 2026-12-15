@@ -13,11 +13,16 @@ public class AccountService {
     private final PasswordEncoder encoder;
     public AccountService(AccountRepository accounts,PasswordEncoder encoder){this.accounts=accounts;this.encoder=encoder;}
     public void register(String name,String email,String password){
+        register(name,email,password,false);
+    }
+    public void register(String name,String email,String password,boolean company){
         String normalized=email.strip().toLowerCase(Locale.ROOT);
         if (Account.PRIMARY_ADMIN_EMAIL.equals(normalized)) {
             throw new IllegalArgumentException("Ese correo está reservado para la administración.");
         }
         if(accounts.existsByEmail(normalized)) throw new IllegalArgumentException("Ese correo ya tiene una cuenta.");
-        accounts.save(new Account(name.strip(),normalized,encoder.encode(password)));
+        var account = new Account(name.strip(),normalized,encoder.encode(password));
+        if (company) account.registerAsCompany();
+        accounts.save(account);
     }
 }
