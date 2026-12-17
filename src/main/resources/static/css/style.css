@@ -157,6 +157,18 @@ main {
   color: var(--text);
   border-color: var(--line);
 }
+.profile-company-action {
+  margin-block: 16px 24px;
+}
+.profile-company-action .button {
+  gap: 10px;
+  color: var(--lime);
+  border-color: var(--lime);
+}
+.profile-company-action .button:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 4px;
+}
 .hero-art {
   background: var(--lime);
   color: #24391d;
